@@ -1,6 +1,5 @@
 from datetime import date
 from enum import StrEnum
-from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -109,39 +108,6 @@ class NotionConfig(BaseModel):
     base_url: str
     api_token: str
     api_version: str
-
-
-class ScanTarget(BaseModel):
-    """Notion object awaiting discovery or page download."""
-
-    kind: Literal["search", "database", "data_source", "page"]
-    id: str
-
-
-class ScanCursor(BaseModel):
-    """Notion pagination cursor and current data source query window."""
-
-    token: str | None = None
-    window_start: str | None = None
-    last_created: str | None = None
-    limited: bool = False
-
-
-class ScanBatch(BaseModel):
-    """Discovered Notion objects and the checkpoint for the next request."""
-
-    targets: list[ScanTarget]
-    cursor: ScanCursor | None = None
-    error: str | None = None
-
-
-class ScanPage(BaseModel):
-    """Text and metadata collected from one Notion page."""
-
-    title: str
-    url: str | None
-    text: str
-    targets: list[ScanTarget] = Field(default_factory=list)
 
 
 class DatabaseConfig(BaseModel):

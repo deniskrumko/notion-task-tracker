@@ -1,7 +1,7 @@
 from itertools import count
 
-from notion.client import ABCNotionClient, ABCNotionScanClient
-from notion.resources import ScanBatch, ScanCursor, ScanPage, ScanTarget, Task, TaskCreate
+from notion.client import ABCNotionClient
+from notion.resources import Task, TaskCreate
 
 
 class MockNotionClient(ABCNotionClient):
@@ -43,32 +43,3 @@ class MockNotionClient(ABCNotionClient):
     def list_tasks_by_view(self, view_name: str) -> list[Task]:
         """List tasks through a configured Notion view."""
         return [task for task in self.tasks if view_name in task.name]
-
-
-class MockNotionScanClient(ABCNotionScanClient):
-    """In-memory Notion scan client with recorded requests."""
-
-    def __init__(
-        self,
-        pages: dict[str, ScanPage | None],
-        batches: dict[tuple[str, str, str | None], ScanBatch],
-    ) -> None:
-        """Initialize class instance."""
-        self.pages = pages
-        self.batches = batches
-        self.downloads: list[str] = []
-        self.discoveries: list[tuple[str, str, str | None]] = []
-
-    def discover(self, target: ScanTarget, cursor: ScanCursor) -> ScanBatch:
-        """Return the configured discovery batch for the cursor."""
-        key = (target.kind, target.id, cursor.token)
-        self.discoveries.append(key)
-        return self.batches[key]
-
-    def download(self, page_id: str) -> ScanPage | None:
-        """Return the configured page text."""
-        self.downloads.append(page_id)
-        return self.pages[page_id]
-
-    def cancel(self) -> None:
-        """Complete cancellation without issuing requests."""

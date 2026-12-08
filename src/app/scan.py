@@ -1,49 +1,41 @@
-from hashlib import sha256
+import webbrowser
 from pathlib import Path
-from sqlite3 import Error as SQLiteError
+from zipfile import BadZipFile, ZipFile
 
 from rich.console import Console
 from rich.text import Text
 
-from notion.client import NotionError, NotionScanClient
-from notion.resources import NotionConfig
 from secret_scan.client import GitleaksClient, ScanError
-from secret_scan.runner import ScanRunner
-from secret_scan.state import ScanState, scan_workspace
-
-DEFAULT_SCAN_WORKERS = 4
+from secret_scan.report import write_report
 
 
-def run_scan_command(
-    config: NotionConfig, directory: Path, console: Console, *, workers: int = DEFAULT_SCAN_WORKERS
-) -> int:
-    """Run a resumable Notion scan and print the path to its report."""
-    directory = directory.resolve()
-    scope = "\0".join((config.base_url, config.api_version, config.api_token))
-    state_name = f"state-{sha256(scope.encode()).hexdigest()[:32]}.sqlite3"
+def run_scan_command(path: Path, console: Console) -> int:
+    """Scan a local file and write an HTML report beside it."""
+    path = path.expanduser().absolute()
+    source = path.resolve()
+    if not source.is_file():
+        raise ScanError(f"Expected a file at {path}")
+    report = path.with_name("gitleaks.html")
+    if report.exists() and report.samefile(source):
+        raise ScanError(f"The report would overwrite the input file {path}")
+    if path.suffix.lower() == ".zip":
+        try:
+            with ZipFile(source):
+                pass
+        except (BadZipFile, UnicodeError) as exc:
+            raise ScanError(f"Could not read ZIP archive {path}") from exc
+
+    scanner = GitleaksClient.from_path()
+    with console.status(Text(f"Scanning {path.name} with Gitleaks…")):
+        findings = scanner.scan(source)
+        write_report(report, path.name, source, findings)
+
+    console.print(f"Gitleaks found {len(findings)} secrets.")
+    console.print(Text(f"HTML report: {report}"))
     try:
-        gitleaks = GitleaksClient.from_path(directory)
-        with (
-            scan_workspace(directory),
-            ScanState.open(directory / state_name) as state,
-            NotionScanClient.from_config(config) as notion,
-            console.status("Preparing Notion scan…") as status,
-        ):
-            summary = ScanRunner(notion, gitleaks, state).run(
-                directory / "report.html",
-                workers=workers,
-                on_progress=lambda checked: status.update(
-                    f"Scanning Notion pages… {checked} checked"
-                ),
-            )
-    except (OSError, SQLiteError) as exc:
-        raise ScanError(f"Could not access scan artifacts ({type(exc).__name__})") from exc
-    except NotionError as exc:
-        raise ScanError(str(exc)) from exc
-
-    console.print(
-        f"{summary.checked} pages checked, {summary.reused} cached results, "
-        f"{summary.findings} findings, {summary.failed} failed and {summary.pending} pending items."
-    )
-    console.print(Text(f"HTML report: {summary.report_path}"))
-    return summary.exit_code
+        opened = webbrowser.open(report.as_uri())
+    except (OSError, webbrowser.Error):
+        opened = False
+    if not opened:
+        console.print("Could not open the report in your browser.", style="yellow")
+    return 2 if findings else 0

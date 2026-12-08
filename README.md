@@ -85,27 +85,22 @@ Add pull request to task tracker in "TODO" state if it doesn't exist with PR lin
 uv run cli pr https://github.com/example/pull/17
 ```
 
-## Scan Notion pages for secrets
+## Scan a Notion export for secrets
 
-Run from the repository root with `gitleaks` on your `PATH`.
+With `gitleaks` on your `PATH`, run the installed CLI from the directory containing the export.
 
 ```bash
-uv run cli scan
+nt scan "Notion export.zip"
 ```
 
-The command uses the `[notion]` connection to discover shared pages and database rows.
-It checks page properties and nested block text, including code and links.
-Notion search can take time to index newly shared pages. The scan skips comments and file contents.
-
-The HTML report is written to `artifacts/scan/report.html` and includes full secret values
-and links to the Notion pages. The git-ignored `artifacts/` directory also holds downloaded
-text and checkpoints. Rerun the same command to resume after an interruption or retry failed work.
-A new scan reads current page text and reuses previous findings when its hash matches.
-Downloads and Gitleaks checks run concurrently with four workers by default.
-Use `uv run cli scan --workers 8` to set a different limit or `--workers 1` to run sequentially.
+Use `cli` if you have no `nt` alias. You can also pass a plain file or an absolute path.
+Gitleaks reads the export directly and scans archives up to eight levels deep.
+Each run writes `gitleaks.html` beside the source and opens it in your default browser.
+The report lists file paths, line numbers, matched rules and full secret values.
+A new scan in the same directory replaces the previous report.
 
 Exit codes are `0` for a clean scan, `2` for a completed scan with findings,
-`1` for an incomplete scan or error, and `130` for an interrupted scan.
+`1` for a scan error, and `130` for an interrupted scan.
 
 # Global CLI params for creating tasks
 

@@ -2,17 +2,15 @@ import argparse
 import tomllib
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
 
-from pydantic import ValidationError
 from rich.console import Console, Group
 from rich.table import Table
 from rich.text import Text
 
-from app.scan import DEFAULT_SCAN_WORKERS, run_scan_command
+from app.scan import run_scan_command
 from jira.client import JiraClient
 from notion.client import NotionClient, NotionError
-from notion.resources import NotionConfig, Task, TaskTrackerConfig
+from notion.resources import Task, TaskTrackerConfig
 from secret_scan.client import ScanError
 from task_tracker.client import TaskTrackerClient
 from task_tracker.resources import (
@@ -35,14 +33,8 @@ def main() -> int:
 
     if args.command == "scan":
         try:
-            notion_config = NotionConfig.model_validate(read_config().get("notion", {}))
-            return run_scan_command(
-                notion_config, Path("artifacts/scan"), console, workers=args.workers
-            )
-        except ValidationError:
-            error_console.print("Invalid [notion] configuration", style="bold red", markup=False)
-            return 1
-        except (OSError, ScanError, ValueError) as exc:
+            return run_scan_command(args.path, console)
+        except (OSError, ScanError) as exc:
             error_console.print(Text(str(exc), style="bold red"))
             return 1
         except KeyboardInterrupt:
@@ -94,23 +86,10 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser.add_argument("--all", action="store_true")
     list_parser.add_argument("-i", "--id", action="store_true")
 
-    scan_parser = subparsers.add_parser("scan", help="Scan Notion pages for secrets with Gitleaks")
-    scan_parser.add_argument(
-        "--workers",
-        type=positive_int,
-        default=DEFAULT_SCAN_WORKERS,
-        help="Maximum concurrent downloads and checks (default: %(default)s)",
-    )
+    scan_parser = subparsers.add_parser("scan", help="Scan a local file or ZIP for secrets")
+    scan_parser.add_argument("path", type=Path, help="Path to the file or Notion export ZIP")
 
     return parser
-
-
-def positive_int(value: str) -> int:
-    """Parse a positive integer CLI argument."""
-    count = int(value)
-    if count < 1:
-        raise argparse.ArgumentTypeError("must be at least 1")
-    return count
 
 
 def add_common_flags(parser: argparse.ArgumentParser) -> None:
@@ -129,17 +108,12 @@ def add_common_flags(parser: argparse.ArgumentParser) -> None:
 
 def load_config(path: Path = CONFIG_PATH) -> TaskTrackerConfig:
     """Load task tracker configuration from a TOML file."""
-    return TaskTrackerConfig.model_validate(read_config(path))
-
-
-def read_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
-    """Read the CLI configuration as TOML."""
     expanded_path = path.expanduser()
     if not expanded_path.exists():
         raise ValueError(f"Config is not set: {path}")
 
     with expanded_path.open("rb") as file:
-        return tomllib.load(file)
+        return TaskTrackerConfig.model_validate(tomllib.load(file))
 
 
 def run_command(

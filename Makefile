@@ -1,6 +1,6 @@
 UV_RUN := uv run --no-editable --dev
 
-.PHONY: fmt lint tests clean-build-artifacts check hooks
+.PHONY: fmt lint tests clean-artifacts check hooks
 
 fmt:
 	@echo "🔧  Formatting..."
@@ -17,10 +17,10 @@ tests:
 	@echo "🔧  Testing..."
 	@$(UV_RUN) pytest
 
-clean-build-artifacts:
+clean-artifacts:
 	@rm -rf build src/*.egg-info
 
-check: deps fmt lint tests clean-build-artifacts
+check: deps fmt lint tests clean-artifacts
 
 deps:
 	uv sync --dev

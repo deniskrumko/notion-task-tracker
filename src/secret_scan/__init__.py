@@ -1,1 +1,1 @@
-"""Local secret scanning for Notion pages."""
+"""Local secret scanning for files and archives."""

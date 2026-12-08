@@ -158,6 +158,8 @@ env.bak/
 venv.bak/
 
 /artifacts/
+gitleaks.html
+*.gitleaks.html
 
 # Spyder project settings
 .spyderproject
