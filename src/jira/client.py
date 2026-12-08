@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import httpx
 
 from jira.resources import Issue
-from notion.resources import TaskTrackerConfig
+
+if TYPE_CHECKING:
+    from notion.resources import TaskTrackerConfig
 
 
 class ABCJiraClient(ABC):
@@ -24,7 +26,7 @@ class JiraClient(ABCJiraClient):
         self._browse_base_url = browse_base_url.rstrip("/")
 
     @classmethod
-    def from_config(cls, config: TaskTrackerConfig) -> Self:
+    def from_config(cls, config: "TaskTrackerConfig") -> Self:
         """Create a Jira client from runtime configuration."""
         if config.jira is None:
             raise ValueError("Jira config is not set")

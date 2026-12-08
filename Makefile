@@ -1,6 +1,6 @@
 UV_RUN := uv run --no-editable --dev
 
-.PHONY: fmt lint tests clean-build-artifacts check
+.PHONY: fmt lint tests clean-build-artifacts check hooks
 
 fmt:
 	@echo "🔧  Formatting..."
@@ -20,7 +20,11 @@ tests:
 clean-build-artifacts:
 	@rm -rf build src/*.egg-info
 
-check: fmt lint tests clean-build-artifacts
+check: deps fmt lint tests clean-build-artifacts
 
 deps:
 	uv sync --dev
+
+hooks:
+	@git config --local core.hooksPath .githooks
+	@echo "✅  Git hooks enabled"

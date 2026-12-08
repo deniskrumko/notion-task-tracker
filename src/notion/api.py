@@ -11,6 +11,14 @@ VIEWS_API_VERSION = "2025-09-03"
 class NotionError(RuntimeError):
     """Notion client operation failed."""
 
+    def __init__(
+        self, message: str, *, status_code: int | None = None, retry_after: str = ""
+    ) -> None:
+        """Initialize class instance."""
+        super().__init__(message)
+        self.status_code = status_code
+        self.retry_after = retry_after
+
 
 def notion_headers(token: str, api_version: str) -> dict[str, str]:
     """Build HTTP headers for Notion API requests."""
@@ -43,7 +51,11 @@ def notion_request(
             message = payload.get("message", message)
         except ValueError:
             pass
-        raise NotionError(f"Notion API error {response.status_code}: {message}") from exc
+        raise NotionError(
+            f"Notion API error {response.status_code}: {message}",
+            status_code=response.status_code,
+            retry_after=response.headers.get("Retry-After", ""),
+        ) from exc
 
     return response.json()
 

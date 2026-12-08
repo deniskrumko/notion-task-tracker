@@ -27,6 +27,17 @@ id = "<notion-database-id>"
 name = "Task Tracker"
 ```
 
+# Git hooks
+
+Enable the repository hooks once after cloning.
+
+```bash
+make hooks
+```
+
+The pre-push hook runs `gitleaks git -v` followed by `make check`.
+A failed command blocks the push.
+
 # CLI Usage
 
 ## List tasks
@@ -73,6 +84,28 @@ Add pull request to task tracker in "TODO" state if it doesn't exist with PR lin
 ```bash
 uv run cli pr https://github.com/example/pull/17
 ```
+
+## Scan Notion pages for secrets
+
+Run from the repository root with `gitleaks` on your `PATH`.
+
+```bash
+uv run cli scan
+```
+
+The command uses the `[notion]` connection to discover shared pages and database rows.
+It checks page properties and nested block text, including code and links.
+Notion search can take time to index newly shared pages. The scan skips comments and file contents.
+
+The HTML report is written to `artifacts/scan/report.html` and includes full secret values
+and links to the Notion pages. The git-ignored `artifacts/` directory also holds downloaded
+text and checkpoints. Rerun the same command to resume after an interruption or retry failed work.
+A new scan reads current page text and reuses previous findings when its hash matches.
+Downloads and Gitleaks checks run concurrently with four workers by default.
+Use `uv run cli scan --workers 8` to set a different limit or `--workers 1` to run sequentially.
+
+Exit codes are `0` for a clean scan, `2` for a completed scan with findings,
+`1` for an incomplete scan or error, and `130` for an interrupted scan.
 
 # Global CLI params for creating tasks
 
