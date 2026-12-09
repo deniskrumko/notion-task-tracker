@@ -11,6 +11,7 @@ from app.cli import (
     CONFIG_PATH,
     build_parser,
     load_config,
+    parse_task_overrides,
     print_task_list,
     print_task_result,
     resolve_view_name,
@@ -137,6 +138,22 @@ def test_today_command_sets_until_today() -> None:
     assert args.command == "today"
     assert args.value == ["hello", "world"]
     assert args.until == "today"
+
+
+@pytest.mark.parametrize(
+    ("command", "value", "flag"),
+    [
+        ("add", "Task", "-u"),
+        ("today", "Task", "--until"),
+        ("pr", "https://github.com/a/b/pull/1", "-u"),
+        ("jira", "ML-2100", "--until"),
+    ],
+)
+def test_task_commands_accept_negative_until(command: str, value: str, flag: str) -> None:
+    """Parse a negative deadline offset through each task command."""
+    args = build_parser().parse_args([command, value, flag, "-1"])
+
+    assert parse_task_overrides(args).until == date.today() - timedelta(days=1)
 
 
 def test_pr_command_accepts_force_flag() -> None:
@@ -274,9 +291,55 @@ def test_parse_date_offset_accepts_iso_date() -> None:
     assert parse_date_offset("2026-06-11") == date(2026, 6, 11)
 
 
-def test_parse_date_offset_accepts_relative_zero() -> None:
+@pytest.mark.parametrize(("value", "offset"), [("-1", -1), ("0", 0), ("1", 1), ("5", 5), ("+5", 5)])
+def test_parse_date_offset_accepts_relative_days(value: str, offset: int) -> None:
     """Parse a relative date offset."""
-    assert parse_date_offset("0") == date.today()
+    today = date(2026, 6, 10)
+    assert parse_date_offset(value, today=today) == today + timedelta(days=offset)
+
+
+@pytest.mark.parametrize(
+    ("value", "offset"),
+    [
+        ("monday", 5),
+        ("mon", 5),
+        ("пн", 5),
+        ("понед", 5),
+        ("вторник", 6),
+        ("вт", 6),
+        ("wednesday", 7),
+        ("среду", 7),
+        ("thurs", 1),
+        ("чт", 1),
+        ("friday", 2),
+        ("  FRI  ", 2),
+        ("fr", 2),
+        ("ПЯТНИЦА", 2),
+        ("пт", 2),
+        ("sat", 3),
+        ("сб", 3),
+        ("sun", 4),
+        ("воскресенье", 4),
+        ("вс", 4),
+    ],
+)
+def test_parse_date_offset_accepts_next_weekday(value: str, offset: int) -> None:
+    """Find the next weekday from a fixed Wednesday."""
+    today = date(2026, 6, 10)
+    assert parse_date_offset(value, today=today) == today + timedelta(days=offset)
+
+
+@pytest.mark.parametrize("value", ["t", "x"])
+def test_parse_date_offset_rejects_invalid_weekday(value: str) -> None:
+    """Reject single letters and strings that are not weekday prefixes."""
+    with pytest.raises(ValueError):
+        parse_date_offset(value)
+
+
+def test_parse_date_offset_reports_out_of_range_offset() -> None:
+    """Report unrepresentable day offsets as input errors."""
+    with pytest.raises(ValueError, match="Day offset is out of range"):
+        parse_date_offset("10000000000")
 
 
 @pytest.mark.parametrize(
@@ -287,6 +350,8 @@ def test_parse_date_offset_accepts_relative_zero() -> None:
         ("tomorrow", 1),
         ("tommorow", 1),
         ("tm", 1),
+        ("nextday", 1),
+        ("nd", 1),
         ("yesterday", -1),
         ("ys", -1),
         ("nextweek", 7),

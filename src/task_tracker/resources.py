@@ -11,6 +11,8 @@ DATE_OFFSETS = {
     "tomorrow": 1,
     "tommorow": 1,
     "tm": 1,
+    "nextday": 1,
+    "nd": 1,
     "yesterday": -1,
     "ys": -1,
     "nextweek": 7,
@@ -18,6 +20,16 @@ DATE_OFFSETS = {
     "nextmonth": 30,
     "nm": 30,
 }
+
+WEEKDAY_NAMES = (
+    ("monday", "понедельник", "пн"),
+    ("tuesday", "вторник"),
+    ("wednesday", "wd", "среда"),
+    ("thursday", "четверг", "чт"),
+    ("friday", "пятница", "пт"),
+    ("saturday", "суббота", "сб"),
+    ("sunday", "воскресенье", "вс"),
+)
 
 
 class PullRequestRef(BaseModel):
@@ -71,18 +83,29 @@ class TaskDeleteResult(BaseModel):
         return self.tasks[0]
 
 
-def parse_date_offset(value: str) -> date:
-    """Parse a named date, ISO date, or relative day offset."""
+def parse_date_offset(value: str, *, today: date | None = None) -> date:
+    """Parse a weekday, named date, ISO date, or relative day offset."""
     normalized = value.strip().lower()
+    if today is None:
+        today = date.today()
+
+    if len(normalized) >= 2:
+        for weekday, names in enumerate(WEEKDAY_NAMES):
+            if any(name.startswith(normalized[:3]) for name in names):
+                offset = (weekday - today.weekday()) % 7 or 7
+                return today + timedelta(days=offset)
+
     offset = DATE_OFFSETS.get(normalized)
-    if offset is not None:
-        return date.today() + timedelta(days=offset)
+    if offset is None:
+        try:
+            offset = int(normalized)
+        except ValueError:
+            return date.fromisoformat(normalized)
 
     try:
-        offset = int(normalized)
-    except ValueError:
-        return date.fromisoformat(normalized)
-    return date.today() + timedelta(days=offset)
+        return today + timedelta(days=offset)
+    except OverflowError as exc:
+        raise ValueError(f"Day offset is out of range: {value}") from exc
 
 
 def parse_github_pull_request_url(value: str) -> PullRequestRef | None:

@@ -109,5 +109,9 @@ For each command you can specify the following global CLI params and it will ove
 - `-n`, `--name`: specify task name and paste it as is
 - `-l`, `--level`: specify task level (Low, Medium, High). Accepts shorthand (`l`, `m`, `h`).
 - `-s`, `--status`: specify task status (TODO, Planning, In Progress, In review, Done)
-- `-u`, `--until`: specify task deadline (format: `YYYY-MM-DD`). Accepts integer values like -1, 0, 1 that represent days offset from today (0 is current day, -1 is yesterday, 1 is tomorrow and so on).
+- Use `-u` or `--until` to set a task deadline with any of these formats.
+  - An ISO date such as `2026-12-11`.
+  - A day offset such as `-1` for yesterday, `0` for today, `1` for tomorrow, or `+5` for five days from today.
+  - A weekday in English or Russian, with full names and abbreviations such as `friday`, `fri`, `fr`, `пятница`, `пт`, or `понед`. The deadline is the next occurrence of that weekday. If the weekday is today, the deadline is seven days away.
+  - A named offset such as `nextday` or `nd` for one day, `nextweek` or `nw` for seven days, and `nextmonth` or `nm` for 30 days.
 - `-u`, `--url`: specify task URL

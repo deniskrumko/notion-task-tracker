@@ -100,7 +100,8 @@ def add_common_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-u",
         "--until",
-        help="ISO date, day offset, or named date (for example: today, tm, nw)",
+        help="ISO date, signed day offset, next weekday in English or Russian, "
+        "or named date (e.g. today, nd, nw, nm)",
     )
     parser.add_argument("--url")
     parser.add_argument("--force", action="store_true")
