@@ -13,12 +13,12 @@ from notion.api import (
     supports_data_sources,
     views_api_version,
 )
-from notion.mapper import page_to_task, task_to_notion_properties
-from notion.resources import Task, TaskCreate, TaskTrackerConfig
+from notion.mapper import page_to_task, task_status_to_notion_properties, task_to_notion_properties
+from notion.resources import Task, TaskCreate, TaskStatus, TaskTrackerConfig
 
 
 def is_missing_task_error(error: NotionError) -> bool:
-    """Check whether a Notion error means the task cannot be deleted."""
+    """Check whether a Notion error indicates a missing or archived task."""
     message = str(error)
     return message.startswith("Notion API error 404:") or (
         message.startswith("Notion API error 400:")
@@ -36,6 +36,10 @@ class ABCNotionClient(ABC):
     @abstractmethod
     def delete_task(self, task_id: str) -> Task | None:
         """Delete a task by internal ID."""
+
+    @abstractmethod
+    def set_task_status(self, task_id: str, status: TaskStatus) -> Task | None:
+        """Update a task's status by internal ID."""
 
     @abstractmethod
     def find_task_by_url(self, url: str) -> Task | None:
@@ -103,6 +107,21 @@ class NotionClient(ABCNotionClient):
         if supports_data_sources(self._api_version):
             return {"in_trash": True}
         return {"archived": True}
+
+    def set_task_status(self, task_id: str, status: TaskStatus) -> Task | None:
+        """Update a task's status by internal ID."""
+        try:
+            data = notion_request(
+                self._http_client,
+                "PATCH",
+                f"/pages/{task_id}",
+                json={"properties": task_status_to_notion_properties(status)},
+            )
+        except NotionError as exc:
+            if is_missing_task_error(exc):
+                return None
+            raise
+        return page_to_task(data)
 
     def find_task_by_url(self, url: str) -> Task | None:
         """Find a task by URL field."""

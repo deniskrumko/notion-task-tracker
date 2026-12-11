@@ -115,6 +115,13 @@ class TaskTrackerClient:
             raise ValueError(f'Task "{task_id}" was not found')
         return task
 
+    def set_task_status(self, task_id: str, status: str) -> Task:
+        """Set a task's status from CLI input."""
+        task = self._notion_client.set_task_status(task_id, TaskStatus.from_value(status))
+        if task is None:
+            raise ValueError(f'Task "{task_id}" was not found')
+        return task
+
     def list_tasks(self, view_name: str | None = None) -> list[Task]:
         """List tasks with an optional Notion view name."""
         if view_name is None:

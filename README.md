@@ -66,6 +66,24 @@ If the task ID does not exist, the command prints an error:
 Task "<task_id>" was not found.
 ```
 
+## Set task status
+
+Use `uv run cli list --id` to find the internal Notion page ID.
+
+```bash
+uv run cli set-status --id <task_id> --status "In progress"
+uv run cli set-status -i <task_id> -s d
+```
+
+Status names are case-insensitive. Shorthand such as `ip` for `In progress`
+and `d` for `Done` works too.
+
+Use `-j` or `--json` to write the updated task as a single JSON object to stdout.
+
+```bash
+uv run cli set-status -i <task_id> -s d -j | jq -r '.status'
+```
+
 ## Auto-adding tasks
 
 Add task to task tracker with auto-detection algorithm:

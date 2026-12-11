@@ -752,6 +752,78 @@ def test_delete_task_raises_error_for_missing_id() -> None:
         client.delete_task("missing")
 
 
+@pytest.mark.parametrize(("id_flag", "status_flag"), [("-i", "-s"), ("--id", "--status")])
+def test_set_status_updates_only_the_status(
+    monkeypatch: pytest.MonkeyPatch, id_flag: str, status_flag: str
+) -> None:
+    """Send a status-only patch and print the task returned by Notion."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """Verify the status patch and return the updated page."""
+        assert request.method == "PATCH"
+        assert request.url.path == "/v1/pages/task-id"
+        assert json.loads(request.content) == {
+            "properties": {"Status": {"status": {"name": "In progress"}}},
+        }
+        return httpx.Response(
+            200, json=notion_page("task-id", "Write docs", TaskStatus.IN_PROGRESS)
+        )
+
+    output = StringIO()
+    monkeypatch.setattr(cli_module, "console", Console(file=output, force_terminal=False))
+    args = build_parser().parse_args(["set-status", id_flag, "task-id", status_flag, "ip"])
+    with httpx.Client(
+        base_url="https://api.notion.com/v1",
+        transport=httpx.MockTransport(handler),
+    ) as http_client:
+        client = TaskTrackerClient(NotionClient(http_client, "database-id", "2022-06-28"))
+        result = run_command(client, args, build_config())
+
+    assert isinstance(result, Task)
+    assert result.level == TaskLevel.MEDIUM
+    cli_module.print_command_result(result)
+    assert "Task status updated" in output.getvalue()
+    assert "In progress" in output.getvalue()
+
+
+@pytest.mark.parametrize("flag", ["-j", "--json"])
+def test_set_status_command_outputs_json(
+    flag: str,
+    mock_notion_client: MockNotionClient,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Emit the updated task as a single JSON object on stdout."""
+    task = mock_notion_client.create_task(
+        TaskCreate(name='Проверить "JSON" [bold]', until=date(2026, 6, 12))
+    )
+    monkeypatch.setattr(cli_module, "load_config", build_config)
+    monkeypatch.setattr(NotionClient, "from_config", lambda _: nullcontext(mock_notion_client))
+    monkeypatch.setattr("sys.argv", ["cli", "set-status", "-i", task.id, "-s", "d", flag])
+
+    assert cli_module.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out) == {
+        **task.model_dump(mode="json"),
+        "status": "Done",
+    }
+
+
+def test_set_status_rejects_invalid_status_and_missing_task(
+    mock_notion_client: MockNotionClient,
+) -> None:
+    """Report invalid status values and missing task IDs."""
+    client = TaskTrackerClient(mock_notion_client)
+
+    with pytest.raises(ValueError, match="Invalid status"):
+        client.set_task_status("task-id", "unknown")
+
+    with pytest.raises(ValueError, match='Task "task-id" was not found'):
+        client.set_task_status("task-id", "Done")
+
+
 def test_task_badges_omit_missing_until() -> None:
     """Build badges without an empty until placeholder."""
     task = Task(id="task-id", name="Write docs", status=TaskStatus.TODO)
@@ -1065,13 +1137,13 @@ def build_config(views: dict[str, ViewConfig] | None = None) -> TaskTrackerConfi
     )
 
 
-def notion_page(page_id: str, name: str) -> dict[str, object]:
+def notion_page(page_id: str, name: str, status: TaskStatus = TaskStatus.TODO) -> dict[str, object]:
     """Build a minimal Notion page object for tests."""
     return {
         "id": page_id,
         "properties": {
             "Task name": {"title": [{"plain_text": name}]},
             "Level": {"select": {"name": "Medium"}},
-            "Status": {"status": {"name": "TODO"}},
+            "Status": {"status": {"name": status.value}},
         },
     }

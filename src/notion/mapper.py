@@ -26,7 +26,7 @@ def task_to_notion_properties(task: TaskCreate) -> dict[str, Any]:
                 },
             ],
         },
-        "Status": {"status": {"name": task.status.value}},
+        **task_status_to_notion_properties(task.status),
     }
     if task.level is not None:
         properties["Level"] = {"select": {"name": task.level.value}}
@@ -35,6 +35,11 @@ def task_to_notion_properties(task: TaskCreate) -> dict[str, Any]:
     if task.url is not None:
         properties["URL"] = {"url": task.url}
     return properties
+
+
+def task_status_to_notion_properties(status: TaskStatus) -> dict[str, Any]:
+    """Convert a task status into Notion page properties."""
+    return {"Status": {"status": {"name": status.value}}}
 
 
 def page_to_task(page: dict[str, Any]) -> Task:

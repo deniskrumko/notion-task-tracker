@@ -84,6 +84,15 @@ def build_parser() -> argparse.ArgumentParser:
     delete_parser = subparsers.add_parser("delete", help="Delete task by internal ID")
     delete_parser.add_argument("task_ids", nargs="+")
 
+    status_parser = subparsers.add_parser("set-status", help="Update task status by internal ID")
+    status_parser.add_argument(
+        "-i", "--id", dest="task_id", required=True, help="Notion page ID shown by list --id"
+    )
+    status_parser.add_argument(
+        "-s", "--status", required=True, help="Task status name or shorthand"
+    )
+    status_parser.add_argument("-j", "--json", action="store_true", help="Output task as JSON")
+
     list_parser = subparsers.add_parser("list", help="List tasks")
     list_parser.add_argument("--view")
     list_parser.add_argument("--all", action="store_true")
@@ -125,7 +134,7 @@ def run_command(
     task_tracker_client: TaskTrackerClient,
     args: argparse.Namespace,
     config: TaskTrackerConfig,
-) -> TaskAddResult | TaskDeleteResult | list[Task]:
+) -> TaskAddResult | TaskDeleteResult | Task | list[Task]:
     """Execute the requested CLI command."""
     if args.command in {"add", "today"}:
         overrides = parse_task_overrides(args)
@@ -144,6 +153,9 @@ def run_command(
 
     if args.command == "delete":
         return task_tracker_client.delete_tasks(args.task_ids)
+
+    if args.command == "set-status":
+        return task_tracker_client.set_task_status(args.task_id, args.status)
 
     if args.command == "list":
         return task_tracker_client.list_tasks(resolve_view_name(config, args.view, args.all))
@@ -180,7 +192,7 @@ def resolve_view_name(
 
 
 def print_command_result(
-    result: TaskAddResult | TaskDeleteResult | list[Task],
+    result: TaskAddResult | TaskDeleteResult | Task | list[Task],
     show_ids: bool = False,
     as_json: bool = False,
 ) -> None:
@@ -192,6 +204,12 @@ def print_command_result(
             print_task_list(result, show_ids)
     elif isinstance(result, TaskDeleteResult):
         print_task_delete_result(result)
+    elif isinstance(result, Task):
+        if as_json:
+            print(result.model_dump_json(indent=2))
+        else:
+            console.print("Task status updated\n", style="bold green")
+            console.print(task_lines(result))
     else:
         print_task_result(result)
 

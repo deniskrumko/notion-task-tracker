@@ -1,7 +1,7 @@
 from itertools import count
 
 from notion.client import ABCNotionClient
-from notion.resources import Task, TaskCreate
+from notion.resources import Task, TaskCreate, TaskStatus
 
 
 class MockNotionClient(ABCNotionClient):
@@ -30,6 +30,15 @@ class MockNotionClient(ABCNotionClient):
         for index, task in enumerate(self.tasks):
             if task.id == task_id:
                 return self.tasks.pop(index)
+        return None
+
+    def set_task_status(self, task_id: str, status: TaskStatus) -> Task | None:
+        """Update a task's status by internal ID."""
+        for index, task in enumerate(self.tasks):
+            if task.id == task_id:
+                updated = task.model_copy(update={"status": status})
+                self.tasks[index] = updated
+                return updated
         return None
 
     def find_task_by_url(self, url: str) -> Task | None:
