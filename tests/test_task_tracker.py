@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from datetime import date, timedelta
 from io import StringIO
 
@@ -195,6 +196,45 @@ def test_list_command_accepts_id_flag() -> None:
 
     assert args.command == "list"
     assert args.id is True
+
+
+@pytest.mark.parametrize(
+    ("flag", "selection", "expected_count"),
+    [("-j", ["--all"], 1), ("--json", ["--view", "missing"], 0)],
+)
+def test_list_command_outputs_json(
+    flag: str,
+    selection: list[str],
+    expected_count: int,
+    mock_notion_client: MockNotionClient,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Emit a parseable JSON array for populated and empty task lists."""
+    task = mock_notion_client.create_task(
+        TaskCreate(name='Проверить "JSON" [bold]', level=TaskLevel.HIGH, until=date(2026, 6, 12))
+    )
+    monkeypatch.setattr(cli_module, "load_config", build_config)
+    monkeypatch.setattr(NotionClient, "from_config", lambda _: nullcontext(mock_notion_client))
+    monkeypatch.setattr("sys.argv", ["cli", "list", flag, *selection])
+
+    assert cli_module.main() == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert (
+        json.loads(captured.out)
+        == [
+            {
+                "id": task.id,
+                "name": 'Проверить "JSON" [bold]',
+                "level": "High",
+                "status": "TODO",
+                "until": "2026-06-12",
+                "url": None,
+            }
+        ][:expected_count]
+    )
 
 
 def test_delete_command_accepts_task_ids() -> None:

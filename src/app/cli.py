@@ -3,6 +3,7 @@ import tomllib
 from contextlib import nullcontext
 from pathlib import Path
 
+from pydantic import TypeAdapter
 from rich.console import Console, Group
 from rich.table import Table
 from rich.text import Text
@@ -54,7 +55,9 @@ def main() -> int:
         error_console.print(str(exc), style="bold red")
         return 1
 
-    print_command_result(result, show_ids=getattr(args, "id", False))
+    print_command_result(
+        result, show_ids=getattr(args, "id", False), as_json=getattr(args, "json", False)
+    )
     return 0
 
 
@@ -85,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser.add_argument("--view")
     list_parser.add_argument("--all", action="store_true")
     list_parser.add_argument("-i", "--id", action="store_true")
+    list_parser.add_argument("-j", "--json", action="store_true", help="Output tasks as JSON")
 
     scan_parser = subparsers.add_parser("scan", help="Scan a local file or ZIP for secrets")
     scan_parser.add_argument("path", type=Path, help="Path to the file or Notion export ZIP")
@@ -176,11 +180,16 @@ def resolve_view_name(
 
 
 def print_command_result(
-    result: TaskAddResult | TaskDeleteResult | list[Task], show_ids: bool = False
+    result: TaskAddResult | TaskDeleteResult | list[Task],
+    show_ids: bool = False,
+    as_json: bool = False,
 ) -> None:
     """Print a command result."""
     if isinstance(result, list):
-        print_task_list(result, show_ids)
+        if as_json:
+            print(TypeAdapter(list[Task]).dump_json(result, indent=2).decode("utf-8"))
+        else:
+            print_task_list(result, show_ids)
     elif isinstance(result, TaskDeleteResult):
         print_task_delete_result(result)
     else:

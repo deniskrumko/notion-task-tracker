@@ -50,6 +50,7 @@ uv run cli list
 
 Params:
 - `--view <view>`: view to use (specified in config)
+- `-j`, `--json` output a JSON array of tasks, including their IDs.
 
 ## Delete tasks
 
