@@ -659,6 +659,35 @@ def test_run_command_adds_jira_issue(
     assert result.task.status == TaskStatus.IN_REVIEW
 
 
+@pytest.mark.parametrize("flag", ["-j", "--json"])
+def test_jira_command_outputs_json(
+    flag: str,
+    mock_notion_client: MockNotionClient,
+    mock_jira_client: MockJiraClient,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Emit a JSON result for new and existing Jira tasks."""
+    url = "https://jira.example-team.org/browse/ML-2100"
+    monkeypatch.setattr(cli_module, "load_config", build_config)
+    monkeypatch.setattr(NotionClient, "from_config", lambda _: nullcontext(mock_notion_client))
+    monkeypatch.setattr(
+        cli_module.JiraClient, "from_config", lambda _: nullcontext(mock_jira_client)
+    )
+    monkeypatch.setattr("sys.argv", ["cli", "jira", url, flag])
+
+    for created in (True, False):
+        assert cli_module.main() == 0
+
+        captured = capsys.readouterr()
+        assert captured.err == ""
+        (task,) = mock_notion_client.tasks
+        assert json.loads(captured.out) == {
+            "task": task.model_dump(mode="json"),
+            "created": created,
+        }
+
+
 def test_add_auto_creates_pull_request_task(mock_notion_client: MockNotionClient) -> None:
     """Create a pull request task for a GitHub PR URL."""
     client = TaskTrackerClient(mock_notion_client)

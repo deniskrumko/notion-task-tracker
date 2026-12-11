@@ -78,8 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     add_common_flags(subparsers.add_parser("pr", help="Add GitHub pull request task"))
     subparsers.choices["pr"].add_argument("url")
 
-    add_common_flags(subparsers.add_parser("jira", help="Add Jira issue task"))
-    subparsers.choices["jira"].add_argument("value")
+    jira_parser = subparsers.add_parser("jira", help="Add Jira issue task")
+    add_common_flags(jira_parser)
+    jira_parser.add_argument("value")
+    jira_parser.add_argument("-j", "--json", action="store_true", help="Output result as JSON")
 
     delete_parser = subparsers.add_parser("delete", help="Delete task by internal ID")
     delete_parser.add_argument("task_ids", nargs="+")
@@ -204,12 +206,11 @@ def print_command_result(
             print_task_list(result, show_ids)
     elif isinstance(result, TaskDeleteResult):
         print_task_delete_result(result)
+    elif as_json:
+        print(result.model_dump_json(indent=2))
     elif isinstance(result, Task):
-        if as_json:
-            print(result.model_dump_json(indent=2))
-        else:
-            console.print("Task status updated\n", style="bold green")
-            console.print(task_lines(result))
+        console.print("Task status updated\n", style="bold green")
+        console.print(task_lines(result))
     else:
         print_task_result(result)
 
