@@ -62,7 +62,6 @@ class TaskTrackerClient:
                     name=pull_request.task_name,
                     default_url=pull_request.url,
                     default_task_level=TaskLevel.MEDIUM,
-                    default_task_status=TaskStatus.PLANNING,
                     overrides=overrides,
                 )
             ),

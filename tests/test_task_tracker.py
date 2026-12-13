@@ -427,7 +427,7 @@ def test_task_status_from_jira_status_maps_known_values() -> None:
 def test_task_status_from_jira_status_raises_for_unknown_value() -> None:
     """Raise an error for an unsupported Jira status."""
     with pytest.raises(ValueError, match="Invalid Jira status"):
-        TaskStatus.from_jira_status("Planning")
+        TaskStatus.from_jira_status("Blocked")
 
 
 def test_task_level_from_jira_priority_maps_known_values() -> None:
@@ -697,7 +697,7 @@ def test_add_auto_creates_pull_request_task(mock_notion_client: MockNotionClient
 
     assert result.created is True
     assert task.name == "PR #17 example/repo"
-    assert task.status == TaskStatus.PLANNING
+    assert task.status == TaskStatus.TODO
     assert task.url == "https://github.com/example/repo/pull/17"
 
 

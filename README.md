@@ -8,7 +8,7 @@ This is how I manage my current task tracker:
 
 - `Task name`: str - task name. Required.
 - `Level`: str - task level (Low, Medium, High). Default: `None`.
-- `Status`: str - task status (TODO, Planning, In Progress, In review, Done). Default: `TODO`.
+- `Status`: str - task status (TODO, In progress, In review, In test, Done, Won't do). Default: `TODO`.
 - `Until`: date - task deadline. Default: `None`.
 - `URL`: str - task URL (Github, Jira). Default: `None`.
 
@@ -127,7 +127,7 @@ For each command you can specify the following global CLI params and it will ove
 
 - `-n`, `--name`: specify task name and paste it as is
 - `-l`, `--level`: specify task level (Low, Medium, High). Accepts shorthand (`l`, `m`, `h`).
-- `-s`, `--status`: specify task status (TODO, Planning, In Progress, In review, Done)
+- `-s`, `--status`: specify task status (TODO, In progress, In review, In test, Done, Won't do)
 - Use `-u` or `--until` to set a task deadline with any of these formats.
   - An ISO date such as `2026-12-11`.
   - A day offset such as `-1` for yesterday, `0` for today, `1` for tomorrow, or `+5` for five days from today.

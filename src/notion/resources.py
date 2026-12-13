@@ -47,7 +47,6 @@ class TaskStatus(StrEnum):
     """Task workflow status in the Notion tracker."""
 
     TODO = "TODO"
-    PLANNING = "Planning"
     IN_PROGRESS = "In progress"
     IN_REVIEW = "In review"
     IN_TEST = "In test"
@@ -62,7 +61,6 @@ class TaskStatus(StrEnum):
         shortcuts: dict[str, TaskStatus] = {
             "t": cls.TODO,
             "td": cls.TODO,
-            "p": cls.PLANNING,
             "ip": cls.IN_PROGRESS,
             "ir": cls.IN_REVIEW,
             "it": cls.IN_TEST,

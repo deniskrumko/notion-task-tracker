@@ -303,7 +303,6 @@ def status_style(status: str) -> str:
     """Return badge style for a task status."""
     return {
         "TODO": "bold white on grey23",
-        "Planning": "bold black on magenta",
         "In progress": "bold white on blue",
         "In review": "bold black on yellow",
         "In test": "bold black on cyan",
