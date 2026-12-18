@@ -89,7 +89,7 @@ class TaskStatus(StrEnum):
         normalized = status.strip().lower()
 
         status_patterns: dict[TaskStatus, tuple[str, ...]] = {
-            cls.TODO: ("open", "открыт"),
+            cls.TODO: ("open", "открыт", "sign with private ecp"),
             cls.IN_PROGRESS: ("progress", "работ"),
             cls.IN_REVIEW: ("review", "ревью"),
             cls.IN_TEST: ("test", "тест", "ready", "готово"),

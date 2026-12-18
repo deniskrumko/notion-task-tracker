@@ -414,6 +414,7 @@ def test_task_status_from_jira_status_maps_known_values() -> None:
     """Map Jira statuses to task tracker statuses."""
     assert TaskStatus.from_jira_status("Open") == TaskStatus.TODO
     assert TaskStatus.from_jira_status("Открыт") == TaskStatus.TODO
+    assert TaskStatus.from_jira_status("Sign with private ECP") == TaskStatus.TODO
     assert TaskStatus.from_jira_status("In Progress") == TaskStatus.IN_PROGRESS
     assert TaskStatus.from_jira_status("В работе") == TaskStatus.IN_PROGRESS
     assert TaskStatus.from_jira_status("Code Review") == TaskStatus.IN_REVIEW
