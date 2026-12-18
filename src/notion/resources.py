@@ -26,8 +26,11 @@ class TaskLevel(StrEnum):
         raise ValueError(f"Invalid level {value!r}. Allowed values: {allowed}")
 
     @classmethod
-    def from_jira_priority(cls, priority: str) -> "TaskLevel":
-        """Map a Jira priority name to a task level."""
+    def from_jira_priority(cls, priority: str | None) -> "TaskLevel":
+        """Map a Jira priority name to a task level, defaulting to medium."""
+        if priority is None:
+            return cls.MEDIUM
+
         normalized = priority.strip().lower()
 
         priority_patterns: dict[TaskLevel, tuple[str, ...]] = {

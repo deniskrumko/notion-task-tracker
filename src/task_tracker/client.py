@@ -152,7 +152,7 @@ def build_task(
 def build_jira_task(issue: Issue, overrides: TaskOverrides) -> TaskCreate:
     """Build a task payload from Jira issue metadata."""
     issue_fields: dict[str, str] = {}
-    for field_name in ("title", "status", "priority"):
+    for field_name in ("title", "status"):
         field_value = getattr(issue, field_name)
         if field_value is None:
             raise ValueError(f'Jira issue "{issue.code}" has no {field_name}')
@@ -161,7 +161,7 @@ def build_jira_task(issue: Issue, overrides: TaskOverrides) -> TaskCreate:
     return build_task(
         name=issue_fields["title"],
         default_url=issue.url,
-        default_task_level=TaskLevel.from_jira_priority(issue_fields["priority"]),
+        default_task_level=TaskLevel.from_jira_priority(issue.priority),
         default_task_status=TaskStatus.from_jira_status(issue_fields["status"]),
         overrides=overrides,
     )

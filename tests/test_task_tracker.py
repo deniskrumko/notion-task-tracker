@@ -582,6 +582,19 @@ def test_add_jira_issue_creates_task(
     assert task.url == "https://jira.example-team.org/browse/ML-2100"
 
 
+def test_add_jira_issue_defaults_missing_priority_to_medium(
+    mock_notion_client: MockNotionClient,
+    mock_jira_client: MockJiraClient,
+) -> None:
+    """Create a Jira-based task with medium priority when the field is missing."""
+    mock_jira_client.get_issue("ML-2100").raw["fields"].pop("priority")
+    client = TaskTrackerClient(mock_notion_client, mock_jira_client)
+
+    result = client.add_jira_issue("ML-2100", TaskOverrides())
+
+    assert result.task.level == TaskLevel.MEDIUM
+
+
 def test_add_jira_issue_uses_issue_url_for_code_input(
     mock_notion_client: MockNotionClient,
     mock_jira_client: MockJiraClient,
