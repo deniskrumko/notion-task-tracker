@@ -67,10 +67,36 @@ def test_cli_preserves_input_named_like_report(tmp_path, monkeypatch, capsys):
     assert source.read_text() == "Input document"
 
 
-def test_cli_scans_plain_file_and_replaces_report(tmp_path, monkeypatch, capsys):
-    """Escape report values and replace the previous findings after a clean scan."""
+@pytest.mark.parametrize("existing_report", [False, True])
+def test_cli_skips_report_on_clean_scan(tmp_path, monkeypatch, capsys, existing_report):
+    """Print a clean result without creating, replacing or opening a report."""
     source = tmp_path / "page.md"
     source.write_text("Demo")
+    report = tmp_path / "gitleaks.html"
+    if existing_report:
+        report.write_text("Previous report")
+    scanner = MockGitleaksClient([])
+    browser = Mock()
+    monkeypatch.setattr(GitleaksClient, "from_path", Mock(return_value=scanner))
+    monkeypatch.setattr("app.scan.webbrowser.open", browser)
+    monkeypatch.setattr("sys.argv", ["nt", "scan", str(source)])
+
+    assert cli.main() == 0
+    assert scanner.calls == [source.resolve()]
+    assert capsys.readouterr().out.strip() == "No secrets found."
+    browser.assert_not_called()
+    if existing_report:
+        assert report.read_text() == "Previous report"
+    else:
+        assert not report.exists()
+
+
+def test_cli_scans_plain_file_and_replaces_report(tmp_path, monkeypatch, capsys):
+    """Replace the previous report with escaped findings even if the browser fails."""
+    source = tmp_path / "page.md"
+    source.write_text("Demo")
+    report = tmp_path / "gitleaks.html"
+    report.write_text("Previous report")
     scanner = MockGitleaksClient(
         [
             Finding(
@@ -82,19 +108,16 @@ def test_cli_scans_plain_file_and_replaces_report(tmp_path, monkeypatch, capsys)
             )
         ]
     )
-    browser = Mock(side_effect=[True, False])
+    browser = Mock(return_value=False)
     monkeypatch.setattr(GitleaksClient, "from_path", Mock(return_value=scanner))
     monkeypatch.setattr("app.scan.webbrowser.open", browser)
     monkeypatch.setattr("sys.argv", ["nt", "scan", str(source)])
 
     assert cli.main() == 2
-    report = tmp_path / "gitleaks.html"
-    assert "&lt;script&gt;&amp;demo" in report.read_text()
-    assert "<td>2–4</td>" in report.read_text()
-
-    scanner.findings.clear()
-    assert cli.main() == 0
-    assert "No secrets found." in report.read_text()
-    assert "&lt;script&gt;" not in report.read_text()
-    assert scanner.calls == [source.resolve(), source.resolve()]
+    browser.assert_called_once_with(report.as_uri())
+    html = report.read_text()
+    assert "Previous report" not in html
+    assert "&lt;script&gt;&amp;demo" in html
+    assert "<td>2–4</td>" in html
+    assert scanner.calls == [source.resolve()]
     assert "Could not open the report in your browser" in capsys.readouterr().out

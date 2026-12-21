@@ -114,9 +114,10 @@ nt scan "Notion export.zip"
 
 Use `cli` if you have no `nt` alias. You can also pass a plain file or an absolute path.
 Gitleaks reads the export directly and scans archives up to eight levels deep.
-Each run writes `gitleaks.html` beside the source and opens it in your default browser.
+If no secrets are found, the CLI prints `No secrets found.` and leaves any previous report untouched.
+If secrets are found, the CLI writes `gitleaks.html` beside the source, replacing any previous
+report, and opens it in your default browser.
 The report lists file paths, line numbers, matched rules and full secret values.
-A new scan in the same directory replaces the previous report.
 
 Exit codes are `0` for a clean scan, `2` for a completed scan with findings,
 `1` for a scan error, and `130` for an interrupted scan.

@@ -10,7 +10,7 @@ from secret_scan.report import write_report
 
 
 def run_scan_command(path: Path, console: Console) -> int:
-    """Scan a local file and write an HTML report beside it."""
+    """Scan a local file and write an HTML report only for detected secrets."""
     path = path.expanduser().absolute()
     source = path.resolve()
     if not source.is_file():
@@ -28,8 +28,12 @@ def run_scan_command(path: Path, console: Console) -> int:
     scanner = GitleaksClient.from_path()
     with console.status(Text(f"Scanning {path.name} with Gitleaks…")):
         findings = scanner.scan(source)
-        write_report(report, path.name, source, findings)
 
+    if not findings:
+        console.print("No secrets found.", style="green")
+        return 0
+
+    write_report(report, path.name, source, findings)
     console.print(f"Gitleaks found {len(findings)} secrets.")
     console.print(Text(f"HTML report: {report}"))
     try:
@@ -38,4 +42,4 @@ def run_scan_command(path: Path, console: Console) -> int:
         opened = False
     if not opened:
         console.print("Could not open the report in your browser.", style="yellow")
-    return 2 if findings else 0
+    return 2
